@@ -83,7 +83,7 @@ If you've published a packaged installer/executable, grab it from the [Releases]
 
 **If you lose your master password, your vault cannot be recovered.**
 
-There is no reset link, no backup key, and no way for anyone — including the developer — to unlock it for you. This is intentional: it's the same zero-knowledge design that keeps your passwords safe from everyone *but* you. Losing the master password means losing access to everything stored inside.
+There is no reset link, no backup key, and no way for anyone, including the developer to unlock it for you. This is intentional: it's the same zero-knowledge design that keeps your passwords safe from everyone *but* you. Losing the master password means losing access to everything stored inside.
 
 **One important correction, since it trips people up:**
 
@@ -97,10 +97,10 @@ Your vault file is stored outside the app's install folder, at:
 
 It lives there specifically so that updating the app never wipes your saved passwords. A side effect of that is:
 
-- **Uninstalling and reinstalling VaultKeep does *not* reset it.** Your old vault is still sitting in `%APPDATA%\vaultkeep`, so on next launch you'll be asked to unlock it — not create a new one.
+- **Uninstalling and reinstalling VaultKeep does *not* reset it.** Your old vault is still sitting in `%APPDATA%\vaultkeep`, so on next launch you'll be asked to unlock it not create a new one.
 - **To truly start over**, you need to manually delete the vault file/folder at the path above, *then* relaunch the app to create a fresh vault.
 
-Only do this if you're certain you no longer need what's inside — once it's deleted, it's gone for good.
+Only do this if you're certain you no longer need what's inside once it's deleted, it's gone for good.
 
 ---
 
