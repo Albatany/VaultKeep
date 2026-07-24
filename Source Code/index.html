@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'self'; img-src 'self' https://www.google.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com;">
+<title>VaultKeep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ============ LOCK / SETUP SCREEN ============ -->
+  <section id="lock-screen" class="lock-screen">
+    <div class="lock-card">
+      <div class="lock-icon" id="lock-icon">
+        <svg viewBox="0 0 64 64" width="56" height="56">
+          <rect id="lock-body" x="14" y="28" width="36" height="28" rx="6" fill="var(--accent)"/>
+          <path id="lock-shackle" d="M20 28 V20 a12 12 0 0 1 24 0 V28" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="32" cy="40" r="3.5" fill="var(--bg)"/>
+          <rect x="30" y="41.5" width="4" height="8" rx="2" fill="var(--bg)"/>
+        </svg>
+      </div>
+
+      <h1 class="lock-title" id="lock-title">Unlock VaultKeep</h1>
+      <p class="lock-sub" id="lock-sub">Enter your master password to continue.</p>
+
+      <form id="lock-form" class="lock-form" autocomplete="off">
+        <input id="master-password" type="password" placeholder="Master password" autocomplete="new-password" />
+        <input id="master-password-confirm" type="password" placeholder="Confirm master password" autocomplete="new-password" class="hidden" />
+        <button type="submit" id="lock-submit">Unlock</button>
+      </form>
+      <p class="lock-error" id="lock-error"></p>
+      <p class="lock-hint" id="lock-hint">This password unlocks everything. If you forget it, your vault cannot be recovered — that's the whole point of real encryption.</p>
+
+      <p class="copyright">© 2026 Albatany</p>
+    </div>
+  </section>
+
+  <!-- ============ MAIN APP ============ -->
+  <section id="app-screen" class="app-screen hidden">
+    <header class="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 64 64" width="22" height="22">
+          <rect x="14" y="28" width="36" height="28" rx="6" fill="var(--accent)"/>
+          <path d="M20 28 V20 a12 12 0 0 1 24 0 V28" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <span>VaultKeep</span>
+      </div>
+
+      <div class="search-wrap">
+        <input id="search-input" type="text" placeholder="Search by site or username…" />
+      </div>
+
+      <div class="topbar-actions">
+        <button id="add-btn" class="btn-accent">+ Add password</button>
+        <button id="lock-btn" class="btn-ghost" title="Lock vault">Lock</button>
+      </div>
+    </header>
+
+    <main class="entries-area">
+      <div id="empty-state" class="empty-state hidden">
+        <p>Your vault is empty.</p>
+        <span>Add your first password to get started.</span>
+      </div>
+      <div id="entries-grid" class="entries-grid"></div>
+    </main>
+
+    <footer class="app-footer">
+      <span>© 2026 Albatany</span>
+    </footer>
+  </section>
+
+  <!-- ============ SLIDE-IN DRAWER (add/edit) ============ -->
+  <div id="overlay" class="overlay hidden"></div>
+  <aside id="drawer" class="drawer">
+    <div class="drawer-head">
+      <h2 id="drawer-title">Add password</h2>
+      <button id="drawer-close" class="icon-btn">✕</button>
+    </div>
+
+    <form id="entry-form" class="entry-form" autocomplete="off">
+      <label>Website
+        <input id="f-site" type="text" placeholder="e.g. github.com" required />
+      </label>
+      <label>Username / email
+        <input id="f-username" type="text" placeholder="e.g. jane@example.com" />
+      </label>
+      <label>Password
+        <div class="pw-field">
+          <input id="f-password" type="password" placeholder="Enter or generate a password" required />
+          <button type="button" id="toggle-pw" class="icon-btn" title="Show/hide">👁</button>
+        </div>
+      </label>
+
+      <div class="generator">
+        <div class="generator-row">
+          <span>Generator</span>
+          <span id="gen-length-label">16 chars</span>
+        </div>
+        <input id="gen-length" type="range" min="8" max="48" value="16" />
+        <div class="generator-options">
+          <label><input type="checkbox" id="gen-upper" checked /> A-Z</label>
+          <label><input type="checkbox" id="gen-numbers" checked /> 0-9</label>
+          <label><input type="checkbox" id="gen-symbols" checked /> !@#</label>
+        </div>
+        <button type="button" id="gen-btn" class="btn-outline">Generate password</button>
+      </div>
+
+      <label>Notes <span class="optional">(optional)</span>
+        <textarea id="f-notes" rows="3" placeholder="Anything else worth remembering"></textarea>
+      </label>
+
+      <div class="drawer-footer">
+        <button type="button" id="delete-btn" class="btn-danger hidden">Delete</button>
+        <div class="spacer"></div>
+        <button type="button" id="cancel-btn" class="btn-ghost">Cancel</button>
+        <button type="submit" class="btn-accent">Save</button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- entry card template -->
+  <template id="entry-card-template">
+    <article class="entry-card">
+      <div class="entry-icon">
+        <img class="entry-favicon" src="" alt="" />
+      </div>
+      <div class="entry-info">
+        <div class="entry-site"></div>
+        <div class="entry-username"></div>
+      </div>
+      <div class="entry-actions">
+        <button class="icon-btn copy-user" title="Copy username">👤</button>
+        <button class="icon-btn copy-pass" title="Copy password">🔑</button>
+        <button class="icon-btn edit-entry" title="Edit">✎</button>
+      </div>
+    </article>
+  </template>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
