@@ -31,7 +31,7 @@ VaultKeep is a lightweight desktop app for storing and organizing your website l
 VaultKeep is built to be **zero-knowledge**: your master password is never stored anywhere, in any form.
 
 - **Key derivation:** [`scrypt`](https://en.wikipedia.org/wiki/Scrypt) turns your master password into an encryption key. Scrypt is deliberately slow and memory-hard, which makes brute-forcing it expensive even if someone gets hold of your vault file.
-- **Encryption:** **AES-256-GCM** — encrypts your stored entries and also verifies the data hasn't been tampered with.
+- **Encryption:** **AES-256-GCM** encrypts your stored entries and also verifies the data hasn't been tampered with.
 - **Local-only storage:** your vault never leaves your device. There's no server, no sync, no account.
 
 This means there is genuinely no "forgot password" option see the disclaimer below.
