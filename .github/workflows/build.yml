@@ -1,0 +1,147 @@
+# Tests VaultKeep on Linux, Windows and macOS, builds the installers, and (for a version tag) prepares a draft release.
+#
+# Every third-party step is a GitHub-made action pinned to a full commit, so a moved tag cannot change what runs here.
+# Dependabot (.github/dependabot.yml) proposes updates to the pins and to the npm packages.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  test:
+    name: tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24 # the Node.js inside Electron 45
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Text contrast in every theme
+        run: node scripts/check-contrast.mjs
+      - name: A display for the end-to-end tests
+        run: command -v xvfb-run >/dev/null || sudo apt-get install -y --no-install-recommends xvfb
+      - name: Drive the real app (flows and hardening)
+        run: xvfb-run -a npm run test:e2e
+
+  build:
+    name: build (${{ matrix.name }})
+    needs: test
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+            script: dist:linux
+            xvfb: xvfb-run -a
+            unpacked: dist/linux-unpacked/vaultkeep
+            artifacts: |
+              dist/*.AppImage
+              dist/*.deb
+          - name: Windows
+            os: windows-latest
+            script: dist:win
+            xvfb: ''
+            unpacked: dist/win-unpacked/VaultKeep.exe
+            artifacts: |
+              dist/*.exe
+          - name: macOS
+            os: macos-latest
+            script: dist:mac
+            xvfb: ''
+            unpacked: dist/mac-arm64/VaultKeep.app/Contents/MacOS/VaultKeep
+            artifacts: |
+              dist/*.dmg
+              dist/*.zip
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Unit tests on this system (file permissions, atomic writes, paths)
+        run: npm test
+      - name: Build the installers
+        run: npm run ${{ matrix.script }} -- --publish never
+      - name: A display for the packaged-app test
+        if: runner.os == 'Linux'
+        run: command -v xvfb-run >/dev/null || sudo apt-get install -y --no-install-recommends xvfb
+      # Linux is checked on every run. Windows and macOS are reported but do not fail the build, because nobody
+      # has seen this test pass on those two yet (see docs/BUILD.md); drop continue-on-error once they stay green.
+      - name: Smoke-test the packaged app (real binary, real scrypt, fuses)
+        continue-on-error: ${{ runner.os != 'Linux' }}
+        run: ${{ matrix.xvfb }} node test/e2e-packaged.mjs "${{ matrix.unpacked }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: VaultKeep-${{ matrix.name }}
+          path: ${{ matrix.artifacts }}
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the release
+      id-token: write # sign the provenance statement
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release
+          pattern: VaultKeep-*
+          merge-multiple: true
+      - name: Checksums
+        working-directory: release
+        run: sha256sum VaultKeep-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Build provenance (lets anyone check that these files came from this workflow run)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/VaultKeep-*
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<'EOF'
+          **These builds are not code-signed.** Windows SmartScreen and macOS Gatekeeper will warn the first time you open them;
+          that is expected, and docs/BUILD.md explains what each system asks for.
+
+          Check a download before you run it:
+
+          - `sha256sum -c SHA256SUMS.txt` (or `shasum -a 256 -c SHA256SUMS.txt` on macOS)
+          - `gh attestation verify <file> --repo @REPO@` proves the file was built by this repository's workflow.
+
+          **Your vault lives only on your computer. If you forget the master password, nobody can recover it.**
+          EOF
+          sed -i "s#@REPO@#$GITHUB_REPOSITORY#" "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "VaultKeep $TAG" --notes-file "$RUNNER_TEMP/notes.md"

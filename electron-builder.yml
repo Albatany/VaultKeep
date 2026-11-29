@@ -1,0 +1,88 @@
+# Build settings for `npm run dist` (see docs/BUILD.md).
+# Replace appId with an id you own before you publish builds of your own.
+appId: com.albatany.vaultkeep
+productName: VaultKeep
+copyright: © 2026 Albatany
+
+directories:
+  output: dist
+  buildResources: build
+
+# An explicit allowlist: tests, docs, scripts and node_modules never ship.
+files:
+  - main.cjs
+  - main.js
+  - preload.cjs
+  - package.json
+  - src/**
+  - renderer/**
+  - assets/**
+  - LICENSE
+  - THIRD_PARTY_NOTICES.md
+
+asar: true
+compression: normal
+electronLanguages: [en-US, id] # the app speaks English and Indonesian; other Chromium language packs only add size
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+publish: null # VaultKeep never checks for updates or talks to a release server; no updater files are generated
+
+# Turn off the Electron features this app does not need, so a copy of the program cannot be turned into a
+# general-purpose Node.js (ELECTRON_RUN_AS_NODE), debugged through environment variables, or made to load app code
+# from outside the signed package.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true # Windows and macOS; ignored on Linux
+  onlyLoadAppFromAsar: true
+  loadBrowserProcessSpecificV8Snapshot: false
+  grantFileProtocolExtraPrivileges: false
+  resetAdHocDarwinSignature: true # Apple Silicon refuses a binary whose signature broke when the fuses were set
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: build/icon.png
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: ${productName}-${version}-win-${arch}-setup.${ext}
+
+portable:
+  artifactName: ${productName}-${version}-win-${arch}-portable.${ext}
+
+mac:
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+    - target: zip
+      arch: [x64, arm64]
+  category: public.app-category.utilities
+  icon: build/icon.png
+  identity: null # unsigned; see docs/BUILD.md for what macOS asks of an unsigned app
+
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+  category: Utility
+  icon: build/icon.png
+  synopsis: Local, encrypted, offline password manager
+  description: VaultKeep keeps your passwords in one encrypted file on this computer. No account, no server, no sync.
+  maintainer: Albatany <albatany@users.noreply.github.com>
+  syncDesktopName: true # the window class (package.json desktopName) and the installed .desktop file share one name
+
+# electron-builder starts every AppImage with --no-sandbox, which switches Chromium's sandbox off for good. Leave it out: AppRun
+# adds the flag by itself only when this computer cannot run the sandbox, and the app then says so on its lock screen.
+appImage:
+  executableArgs: []
+
+deb:
+  priority: optional

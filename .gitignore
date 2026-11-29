@@ -1,0 +1,24 @@
+# dependencies and build output
+node_modules/
+dist/
+out/
+
+# a vault or a backup must never end up in the repository
+*.vk
+*.vk.bak
+*.vk.tmp
+*.vk.corrupt
+vault.dat
+.env
+.env.*
+
+# tools and editors
+coverage/
+*.log
+npm-debug.log*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

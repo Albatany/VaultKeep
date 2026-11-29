@@ -1,0 +1,39 @@
+{
+  "name": "vaultkeep",
+  "productName": "VaultKeep",
+  "version": "2.0.0",
+  "description": "A local, encrypted, offline password manager.",
+  "homepage": "https://github.com/albatany/vaultkeep#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/albatany/vaultkeep.git"
+  },
+  "desktopName": "vaultkeep.desktop",
+  "author": {
+    "name": "Albatany",
+    "email": "albatany@users.noreply.github.com"
+  },
+  "license": "MIT",
+  "type": "module",
+  "main": "main.cjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:e2e": "node test/e2e.mjs && node test/e2e-hardening.mjs",
+    "test:packaged": "node test/e2e-packaged.mjs",
+    "contrast": "node scripts/check-contrast.mjs",
+    "build:dictionary": "node scripts/build-dictionary.mjs",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "1.63.0"
+  }
+}
