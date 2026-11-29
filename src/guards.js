@@ -1,5 +1,6 @@
 // Small pure checks used at trust boundaries (renderer -> main, user text -> OS).
 import path from 'node:path';
+import { isPublicHost } from './favicon.js';
 
 // Map a request path from the app:// protocol to a file inside `root`; throw for anything that escapes it.
 export function resolveAppPath(root, pathname) {
@@ -33,6 +34,18 @@ export function safeOpenUrl(input) {
   }
   if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password) return null;
   return u.href;
+}
+
+// The only requests the main process itself makes (site icons and the breach check): https on the default port to a
+// public-looking name, with no credentials in the URL. main.js applies this to every request of its network session,
+// redirect hops included, so a site cannot bounce the app to http:, to an IP address or to a name on your network.
+export function allowedNetRequest(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && u.port === '' && !u.username && !u.password && isPublicHost(u.hostname);
+  } catch {
+    return false;
+  }
 }
 
 // Delay before the next unlock attempt is allowed. Friction against someone at the keyboard,

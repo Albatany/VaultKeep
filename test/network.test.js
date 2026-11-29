@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchIcon, isPublicHost, sniff } from '../src/favicon.js';
 import { pwnedCounts } from '../src/breach.js';
+import { hostOf } from '../src/entries.js';
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40, 1)]);
 const ICO = Buffer.concat([Buffer.from([0, 0, 1, 0, 1, 0, 16, 16]), Buffer.alloc(40, 2)]);
@@ -12,8 +13,14 @@ const HTML = Buffer.from('<!doctype html><html><body>404 not found, but with sta
 const res = (body, { ok = true, url = '' } = {}) => ({ ok, url, body: new Response(body).body });
 
 test('isPublicHost accepts ordinary domains and refuses everything that could point inside a network', () => {
-  for (const good of ['github.com', 'accounts.google.com', 'xn--bcher-kva.example.org', 'a.b.co.id']) assert.equal(isPublicHost(good), true, good);
-  for (const bad of ['', 'localhost', 'router', '192.168.1.1', '127.0.0.1', '10.0.0.5', '[::1]', 'nas.local', 'printer.lan', 'wiki.internal', 'dev.test', 'a b.com', 'x'.repeat(300) + '.com', 'evil.com/path', 'user@host.com']) {
+  for (const good of ['github.com', 'accounts.google.com', 'xn--bcher-kva.example.org', 'a.b.co.id', 'GitHub.COM', 'my-site.example.com']) assert.equal(isPublicHost(good), true, good);
+  for (const bad of [
+    '', 'localhost', 'router', '192.168.1.1', '127.0.0.1', '10.0.0.5', '[::1]', 'nas.local', 'printer.lan', 'wiki.internal', 'dev.test', 'pc.localdomain',
+    'a b.com', 'x'.repeat(300) + '.com', 'a'.repeat(64) + '.com', 'evil.com/path', 'user@host.com',
+    // a name written with a trailing dot is still the same name to the resolver, so the suffix list must not be sidestepped by it
+    'router.lan.', 'localhost.', 'nas.home.', 'printer.local.', 'git.corp.', 'foo.localhost.', 'example.org.',
+    'a..b.com', '.example.org', '-a.com', 'a-.com', '0x7f.1', '127.1', '1.2.3.4.', null, undefined, 42,
+  ]) {
     assert.equal(isPublicHost(bad), false, JSON.stringify(bad));
   }
 });
@@ -65,14 +72,25 @@ test('fetchIcon refuses oversized bodies without reading them all', async () => 
   assert.ok(pulled < 20, `kept reading after the cap (${pulled} chunks)`);
 });
 
-test('fetchIcon never contacts private hosts, and drops a redirect that lands on one', async () => {
+test('every way of typing a local name is cleaned by hostOf and then refused by isPublicHost', () => {
+  const typed = [
+    'router.lan.', 'https://router.lan./admin', 'http://localhost./', 'https://foo.localhost./', 'nas.home.', 'git.corp.', 'printer.local.',
+    'https://127.0.0.1./', 'https://127.1/', 'https://2130706433/', 'https://0x7f.0.0.1/', 'https://[::1]/', 'https://[::ffff:127.0.0.1]/', 'https://a..b/', 'https://192.168.0.1/',
+  ];
+  for (const t of typed) assert.equal(isPublicHost(hostOf(t)), false, t);
+});
+
+test('fetchIcon never contacts private hosts, including local names written with a trailing dot', async () => {
   let calls = 0;
   const spy = async () => {
     calls++;
     return res(PNG);
   };
-  for (const h of ['192.168.1.1', 'localhost', 'router', 'nas.local']) assert.equal(await fetchIcon(h, spy), null);
+  for (const h of ['192.168.1.1', 'localhost', 'router', 'nas.local', 'router.lan.', 'localhost.']) assert.equal(await fetchIcon(h, spy), null);
   assert.equal(calls, 0);
+});
+
+test('fetchIcon also drops a response that reports a private final URL (Electron reports none, so main.js filters every redirect hop itself)', async () => {
   assert.equal(await fetchIcon('example.org', async () => res(PNG, { url: 'https://192.168.0.1/favicon.ico' })), null);
 });
 

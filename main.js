@@ -12,7 +12,7 @@ import { pwnedCounts } from './src/breach.js';
 import { mapRows, parseCsv } from './src/csv.js';
 import { analyzeHealth, hostOf, sanitizeEntry, toMeta } from './src/entries.js';
 import { fetchIcon, isPublicHost } from './src/favicon.js';
-import { backoffMs, isTrustedSender, resolveAppPath, safeOpenUrl } from './src/guards.js';
+import { allowedNetRequest, backoffMs, isTrustedSender, resolveAppPath, safeOpenUrl } from './src/guards.js';
 import { DEFAULT_PREFS, loadPrefs, sanitizePrefs, savePrefs } from './src/prefs.js';
 import { totpNow } from './src/totp.js';
 import * as vault from './src/vault.js';
@@ -666,6 +666,7 @@ if (!app.requestSingleInstanceLock()) {
   lockDownSession(ui);
   lockDownSession(session.defaultSession);
   netSession = session.fromPartition('vk-net'); // in memory too, so visited sites are not written to a disk cache
+  netSession.webRequest.onBeforeRequest((details, cb) => cb({ cancel: !allowedNetRequest(details.url) })); // also sees each redirect hop, before it is sent
   netSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
 
   Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);

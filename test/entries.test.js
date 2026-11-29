@@ -104,6 +104,32 @@ test('health: weak and reused passwords are flagged', () => {
   assert.deepEqual(h[d.id], { weak: false, reused: false });
 });
 
+test('health stays cheap whatever an import brings: long passwords are rated by their first 64 characters', () => {
+  // A CSV may hold 5,000 entries with passwords of up to 1,024 characters. Rating every character took about 85 ms for each
+  // password of one repeated character, so 5,000 of them froze the main process for around seven minutes at every unlock and save.
+  const hostile = Array.from({ length: 300 }, (_, i) => ok({ title: `T${i}`, password: (i % 2 ? 'a' : '1').repeat(1000) + i }));
+  const started = Date.now();
+  const h = analyzeHealth(hostile);
+  const took = Date.now() - started;
+  assert.ok(took < 5000, `300 long passwords took ${took} ms`);
+  for (const e of hostile) assert.equal(h[e.id].weak, true, 'a long run of one character is still weak');
+  const strong = ok({ title: 'long', password: 't7#Qm2$vXz9!Rt4@k3Vd!9sPq#7Zr2Lm-w8N$bY5&hJ1*cF6^eU0(aG3)xS4_pD2+oL7=iK9-Wc5%Tn8^Hf' });
+  assert.equal(analyzeHealth([strong])[strong.id].weak, false, 'a long random password is not flagged');
+});
+
+test('health follows an entry that is replaced (the rating of an unchanged entry is reused, a new object is rated again)', () => {
+  const a = ok({ title: 'A', password: 'password123' });
+  const b = ok({ title: 'B', password: 'Zk8$mQ2@vL9#xR4!-unique' });
+  assert.equal(analyzeHealth([a, b])[a.id].weak, true);
+  assert.equal(analyzeHealth([a, b])[a.id].weak, true, 'second time, same objects');
+  const a2 = sanitizeEntry({ title: 'A', password: 'Qn4%tR8&wK2*hY6!-new-and-unique' }, a, 2000).entry; // same id, new object
+  assert.equal(a2.id, a.id);
+  const h = analyzeHealth([a2, b]);
+  assert.equal(h[a.id].weak, false, 'the new password is rated, not the old one');
+  assert.equal(h[b.id].weak, false);
+  assert.equal(analyzeHealth([a, b])[a.id].weak, true, 'the old object still has its own rating');
+});
+
 // ---- prefs -------------------------------------------------------------------------------------
 
 test('sanitizePrefs keeps valid values, drops unknown keys, and falls back on invalid ones', () => {

@@ -68,10 +68,23 @@ export function toMeta(e, icons, health) {
   };
 }
 
+// A password is judged by its first 64 characters. An import can bring 5,000 entries of 1,000 characters each, and this runs in
+// the main process at every unlock and save: rating all of it took about seven minutes. 64 characters is far past the 40 bits
+// that "weak" is measured against, so a long password is only ever marked weak if its beginning is.
+const HEALTH_CHARS = 64;
+
+// Rating is the slow part, and every save runs this over the whole vault. Entries are replaced, never edited in place, so
+// an entry object that was rated before is rated the same now. A WeakMap keeps no entry, and no password, alive.
+const rated = new WeakMap();
+
 export function analyzeHealth(entries) {
   const byPassword = new Map();
   for (const e of entries) byPassword.set(e.password, (byPassword.get(e.password) ?? 0) + 1);
   const out = Object.create(null); // keyed by id: no inherited properties
-  for (const e of entries) out[e.id] = { weak: estimate(e.password).bits < WEAK_BITS, reused: byPassword.get(e.password) > 1 };
+  for (const e of entries) {
+    let weak = rated.get(e);
+    if (weak === undefined) rated.set(e, (weak = estimate(e.password.slice(0, HEALTH_CHARS)).bits < WEAK_BITS));
+    out[e.id] = { weak, reused: byPassword.get(e.password) > 1 };
+  }
   return out;
 }

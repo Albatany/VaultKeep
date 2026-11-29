@@ -115,6 +115,72 @@ try {
     assert.equal(status, 'blocked');
   });
 
+  await check('the network session (site icons, breach check) refuses http, odd ports, IP addresses and local names before anything is sent', async () => {
+    const r = await electronApp.evaluate(async ({ session }) => {
+      const http = process.getBuiltinModule('node:http');
+      const hits = [];
+      const server = http.createServer((req, res) => {
+        hits.push(req.url);
+        res.end('reached');
+      });
+      await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+      const port = server.address().port;
+      const ses = session.fromPartition('vk-net'); // the same session main.js uses for its own requests
+      const urls = {
+        loopbackHttp: `http://127.0.0.1:${port}/favicon.ico`,
+        loopbackHttps: `https://127.0.0.1:${port}/favicon.ico`,
+        lanNameTrailingDot: 'https://router.lan./favicon.ico',
+        localhostTrailingDot: `https://localhost.:${port}/favicon.ico`,
+        plainHttpPublicName: 'http://example.org/favicon.ico',
+        oddPort: 'https://example.org:8443/favicon.ico',
+      };
+      const out = {};
+      for (const [name, url] of Object.entries(urls)) {
+        try {
+          await ses.fetch(url, { signal: AbortSignal.timeout(3000) });
+          out[name] = 'reached';
+        } catch (err) {
+          out[name] = String(err.message);
+        }
+      }
+      server.close();
+      return { out, hits };
+    });
+    // ERR_BLOCKED_BY_CLIENT is the request filter itself; a DNS or connection error would mean the request had been tried
+    for (const [name, message] of Object.entries(r.out)) assert.match(message, /ERR_BLOCKED_BY_CLIENT/, `${name}: ${message}`);
+    assert.deepEqual(r.hits, [], 'the local server was never contacted');
+  });
+
+  await check('assumption behind that filter: Electron shows each redirect hop to it, so a site cannot bounce the app somewhere refused', async () => {
+    const r = await electronApp.evaluate(async ({ session }) => {
+      const http = process.getBuiltinModule('node:http');
+      const hits = [];
+      let port = 0;
+      const server = http.createServer((req, res) => {
+        hits.push(req.url);
+        if (req.url === '/start') {
+          res.writeHead(302, { location: `http://localhost:${port}/hop` });
+          res.end();
+        } else res.end('reached');
+      });
+      await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+      port = server.address().port;
+      const ses = session.fromPartition('redirect-hop-check'); // a throwaway session with the same kind of filter
+      ses.webRequest.onBeforeRequest((details, cb) => cb({ cancel: new URL(details.url).hostname === 'localhost' })); // the first hop is allowed, the second is not
+      let outcome;
+      try {
+        await ses.fetch(`http://127.0.0.1:${port}/start`);
+        outcome = 'followed';
+      } catch (err) {
+        outcome = String(err.message);
+      }
+      server.close();
+      return { outcome, hits };
+    });
+    assert.match(r.outcome, /ERR_BLOCKED_BY_CLIENT/);
+    assert.deepEqual(r.hits, ['/start'], 'the redirect target was never requested');
+  });
+
   await check('the app:// handler serves renderer files with a CSP and refuses everything else', async () => {
     const probe = await electronApp.evaluate(async ({ session }) => {
       const ses = session.fromPartition('vk-ui');

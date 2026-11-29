@@ -4,11 +4,17 @@
 const MAX_BYTES = 64 * 1024;
 
 // Only ordinary public DNS names are contacted. IPs, single-label names and local suffixes (router
-// pages, intranet tools, dev servers) are skipped so the app never pokes at devices on your network.
+// pages, intranet tools, dev servers) are skipped, so the app does not go looking for devices on your network.
+// This is a list of names, not a DNS lookup: a name that your router answers but that is on no list passes. main.js
+// adds that every request, redirects included, must be plain https on the default port (allowedNetRequest in guards.js).
+const LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+const NAME = new RegExp(`^(?:${LABEL}\\.)+${LABEL}$`, 'i'); // no empty label: "router.lan." (a trailing dot is the same name) and "a..b" do not match
+const LOCAL_SUFFIX = /\.(local|localhost|localdomain|internal|lan|home|corp|intranet|test|invalid|example|arpa)$/i;
+
 export function isPublicHost(host) {
-  if (!host || host.length > 253 || !/^[a-z0-9.-]+$/i.test(host)) return false;
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || !host.includes('.')) return false;
-  return !/\.(local|localhost|internal|lan|home|corp|intranet|test|invalid|example|arpa)$/i.test(host);
+  if (typeof host !== 'string' || host.length > 253 || !NAME.test(host)) return false;
+  if (/^\d+$/.test(host.slice(host.lastIndexOf('.') + 1))) return false; // an IP address, however it is written
+  return !LOCAL_SUFFIX.test(host);
 }
 
 export function sniff(b) {
@@ -39,8 +45,9 @@ async function readCapped(res, cap) {
   return Buffer.concat(chunks);
 }
 
-// shortcut: redirects are followed by the platform, so a redirect to a private address is only rejected after
-// the request was sent (the response is discarded). Upgrade to per-hop validation if that ever matters.
+// Redirects are followed by the platform, so they are checked where they happen: main.js passes every request of the network
+// session, each redirect hop included, through allowedNetRequest before it is sent. The final-URL test below is only a second
+// look for a fetch that reports one. Electron's session.fetch does not (res.url is empty), so it cannot be the only check.
 export async function fetchIcon(host, fetchImpl = fetch, timeoutMs = 5000) {
   if (!isPublicHost(host)) return null;
   for (const url of [`https://${host}/favicon.ico`, `https://${host}/apple-touch-icon.png`]) {

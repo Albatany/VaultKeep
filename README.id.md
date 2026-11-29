@@ -261,7 +261,7 @@ Berkas CSV menyimpan setiap kata sandi sebagai teks biasa, dan ekspor yang bocor
 <details>
 <summary>Apakah sudah diaudit?</summary>
 
-Belum ada profesional keamanan dari luar yang meninjaunya. Aplikasi ini ditulis berdasarkan model ancaman tertulis, dan pengujian otomatis menjalankan aplikasi aslinya untuk memeriksa perilaku yang dijelaskan di sini. Baca [SECURITY.md](SECURITY.md) sebelum kamu mempercayakan sesuatu yang tidak bisa diganti.
+Belum ada profesional keamanan dari luar yang meninjaunya. Aplikasi ini ditulis berdasarkan model ancaman tertulis, dan pengujian otomatis menjalankan aplikasi aslinya untuk memeriksa perilaku yang dijelaskan di sini. Penulis juga menjalankan tinjauan kode terstruktur dengan asisten AI. Hasilnya dua masalah nyata yang sudah diperbaiki, dan [laporannya](docs/security-audit/REPORT.md) (dalam bahasa Inggris) menyebutkan apa adanya apa yang tidak tercakup oleh tinjauan satu pihak itu. Baca [SECURITY.md](SECURITY.md) sebelum kamu mempercayakan sesuatu yang tidak bisa diganti.
 
 </details>
 

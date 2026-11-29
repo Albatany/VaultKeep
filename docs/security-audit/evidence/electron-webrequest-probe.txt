@@ -1,0 +1,3 @@
+direct allowed: status=200 body="hello /ok" onBeforeRequest-saw=["http://127.0.0.1:PORT/ok"] server-saw=["/ok"]
+direct blocked: threw net::ERR_BLOCKED_BY_CLIENT onBeforeRequest-saw=["http://localhost:PORT/ok"] server-saw=[]
+redirect to blocked host: threw net::ERR_BLOCKED_BY_CLIENT onBeforeRequest-saw=["http://127.0.0.1:PORT/redir","http://localhost:PORT/target"] server-saw=["/redir"]

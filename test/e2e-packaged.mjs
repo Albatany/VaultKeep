@@ -146,6 +146,19 @@ try {
   if (child.exitCode === null) child.kill('SIGKILL');
 }
 
+// The binary was killed, but Chromium's helper processes can still be writing into their folder for a moment, so removing it can fail.
+// That says nothing about the check, so wait a little and then give up without failing.
+async function removeQuietly(dir) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+      return;
+    } catch {
+      await sleep(500);
+    }
+  }
+}
+
 // Outside the window: the fuses must stop the binary from being used as a plain Node.js.
 await check('ELECTRON_RUN_AS_NODE and --inspect have no effect (the fuses are set)', async () => {
   const other = fs.mkdtempSync(path.join(tmpRoot, 'vk-pkg-fuse-'));
@@ -161,10 +174,10 @@ await check('ELECTRON_RUN_AS_NODE and --inspect have no effect (the fuses are se
     assert.equal(out.includes('nonexistent-preload'), false, 'NODE_OPTIONS was honoured');
     assert.equal(/DevTools listening|Debugger listening/.test(out), false, 'an inspector was opened');
   } finally {
-    fs.rmSync(other, { recursive: true, force: true });
+    await removeQuietly(other);
   }
 });
 
-fs.rmSync(dataDir, { recursive: true, force: true });
+await removeQuietly(dataDir);
 console.log(failed ? `\n${failed} packaged check(s) FAILED` : '\nAll packaged checks passed');
 process.exit(failed ? 1 : 0);

@@ -1,0 +1,12 @@
+case                                           ms/call   bits   x5000 entries
+normal 16 chars (mixed)                           2.23  105.1  ~11.2 s
+random mixed x1024                               40.83    128  ~204.1 s
+random lowercase x1024                           29.96    128  ~149.8 s
+"a" x1024                                       105.38   14.7  ~526.9 s
+"ab" x512                                        67.43   18.4  ~337.2 s
+"1" x1024                                       155.36   13.3  ~776.8 s
+digits 0123456789 x102                           52.73    128  ~263.6 s
+"password" x128                                  16.16    128  ~80.8 s
+"1!" x512 (leet readings)                        62.66   19.9  ~313.3 s
+consecutive code points x1024 (U+0400..)         35.98    128  ~179.9 s
+analyzeHealth(10 entries of "a"x1000) = 842.4 ms  -> 5000 entries ~ 421 s

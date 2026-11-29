@@ -25,4 +25,4 @@ export async function launch({ dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-e
   return { electronApp, page, dir, close: () => electronApp.close() };
 }
 
-export const rmrf = (dir) => fs.rmSync(dir, { recursive: true, force: true });
+export const rmrf = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); // a just-closed Chromium can still be writing

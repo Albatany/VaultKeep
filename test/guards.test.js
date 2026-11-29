@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { backoffMs, isTrustedSender, resolveAppPath, safeOpenUrl } from '../src/guards.js';
+import { allowedNetRequest, backoffMs, isTrustedSender, resolveAppPath, safeOpenUrl } from '../src/guards.js';
 
 const ROOT = path.resolve('/srv/app/renderer');
 
@@ -57,4 +57,16 @@ test('only our own app:// origin is trusted as an IPC sender', () => {
   for (const bad of ['app://evil/index.html', 'https://vault/index.html', 'file:///index.html', 'app://vault.evil.com/', 'about:blank', '', 'not a url', undefined]) {
     assert.equal(isTrustedSender(bad), false, String(bad));
   }
+});
+
+test('the app itself only makes plain https requests, on the default port, to public-looking names (icons and the breach check)', () => {
+  for (const good of ['https://github.com/favicon.ico', 'https://example.org/apple-touch-icon.png', 'https://api.pwnedpasswords.com/range/5BAA6', 'https://a.b.co.id:443/x']) {
+    assert.equal(allowedNetRequest(good), true, good);
+  }
+  const bad = [
+    'http://github.com/favicon.ico', 'https://github.com:8443/favicon.ico', 'http://192.168.0.1/cgi-bin/reboot', 'https://192.168.0.1/favicon.ico', 'https://127.0.0.1/', 'https://[::1]/',
+    'https://router.lan./favicon.ico', 'https://localhost/', 'https://localhost./', 'https://nas.local/', 'https://printer.lan/', 'https://user:pw@example.org/', 'https://user@example.org/',
+    'ftp://example.org/', 'wss://example.org/', 'data:image/png;base64,AAAA', 'app://vault/index.html', 'file:///etc/passwd', 'not a url', '', null, undefined,
+  ];
+  for (const b of bad) assert.equal(allowedNetRequest(b), false, String(b));
 });

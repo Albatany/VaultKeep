@@ -1,0 +1,28 @@
+typed in entry                     hostOf                 isPublicHost
+"github.com"                       "github.com"           true
+"https://xn--e1afmkfd.xn--p1ai/"   "xn--e1afmkfd.xn--p1ai" true
+"router.lan"                       "router.lan"           false
+"https://localhost/"               "localhost"            false
+"printer.local"                    "printer.local"        false
+"https://192.168.0.1/"             "192.168.0.1"          false
+"https://[::1]/"                   "[::1]"                false
+"router.lan."                      "router.lan."          true
+"https://router.lan./admin"        "router.lan."          true
+"http://localhost./"               "localhost."           true
+"nas.home."                        "nas.home."            true
+"git.corp."                        "git.corp."            true
+"wiki.intranet."                   "wiki.intranet."       true
+"x.internal."                      "x.internal."          true
+"printer.local."                   "printer.local."       true
+"https://foo.localhost./"          "foo.localhost."       true
+"https://127.0.0.1./"              "127.0.0.1"            false
+"https://127.1/"                   "127.0.0.1"            false
+"https://2130706433/"              "127.0.0.1"            false
+"https://0x7f.0.0.1/"              "127.0.0.1"            false
+"https://a..b/"                    "a..b"                 true
+"https://.router.lan/"             ".router.lan"          false
+"https://a_b.lan./"                "a_b.lan."             false
+fetchIcon("router.lan.") -> null; requested: https://router.lan./favicon.ico [redirect:follow] , https://router.lan./apple-touch-icon.png [redirect:follow]
+fetchIcon("localhost.") -> null; requested: https://localhost./favicon.ico [redirect:follow] , https://localhost./apple-touch-icon.png [redirect:follow]
+fetchIcon("router.lan") -> null; requested: (nothing)
+fetchIcon("public-site.com") with a response whose final url is a private IP -> null; fetch was called with redirect:follow (final-URL check happens after the request was already sent)

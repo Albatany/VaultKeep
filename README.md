@@ -231,7 +231,7 @@ A CSV file holds every password as plain text, and leaked exports are one of the
 <details>
 <summary>Has it been audited?</summary>
 
-No outside security professional has reviewed it. It was written against a written threat model, and automated tests drive the real application to check the behavior described here. Read [SECURITY.md](SECURITY.md) before you trust it with anything you cannot replace.
+No outside security professional has reviewed it. It was written against a written threat model, and automated tests drive the real application to check the behavior described here. The author also ran a structured source review with an AI assistant. It found two real problems, which are fixed, and its [report](docs/security-audit/REPORT.md) says plainly what that single-reviewer pass did not cover. Read [SECURITY.md](SECURITY.md) before you trust it with anything you cannot replace.
 
 </details>
 

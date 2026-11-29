@@ -1,0 +1,159 @@
+{
+  "run_id": "vaultkeep-run-1",
+  "schema_note": "report-schema.json was not available, so this file follows the field names used in the audit skill's text (state, severity only on confirmed, fingerprint, units). It has not been schema-validated.",
+  "source_ref": {
+    "kind": "content-hash",
+    "value": "737a3bed232420a7cff7c4dd8276ca83035599c1289e6af638d649f082f7e0b4",
+    "dirty": false,
+    "note": "snapshot taken before the fixes; fixes were applied afterwards to the working tree"
+  },
+  "run_status": "incomplete",
+  "records": [
+    {
+      "id": "VK-001",
+      "fingerprint": "vk:u06:icon-request-filter",
+      "state": "confirmed",
+      "units": [
+        "U06"
+      ],
+      "title": "Site-icon requests could reach local names, plain http and redirect targets",
+      "severity": "low",
+      "likelihood": "low",
+      "impact": "low",
+      "principal": "operator of a website whose address is in the vault, or author of an imported CSV or backup",
+      "input": "host name of an entry; HTTP redirect responses of that host",
+      "control": "isPublicHost (src/favicon.js); SECURITY.md network-use claim",
+      "boundary": "remote or imported data -> requests made from inside the user's network",
+      "result": "blind GET (http or https) to a local name or address; reply kept only if a small image",
+      "evidence": [
+        "evidence/h1.mjs",
+        "evidence/h1.out",
+        "evidence/electron-redirect-probe.txt",
+        "evidence/electron-webrequest-probe.txt"
+      ],
+      "fix": "isPublicHost label grammar; allowedNetRequest in src/guards.js; webRequest.onBeforeRequest on the vk-net session in main.js",
+      "fix_status": "applied after the snapshot; checked by the project's tests only",
+      "independently_verified": false
+    },
+    {
+      "id": "VK-002",
+      "fingerprint": "vk:u07:estimate-cost",
+      "state": "confirmed",
+      "units": [
+        "U07",
+        "U02"
+      ],
+      "title": "A file full of long passwords could freeze the program for minutes",
+      "severity": "low",
+      "likelihood": "low",
+      "impact": "low",
+      "principal": "author of an imported CSV or backup; a compromised window for the master-password handlers",
+      "input": "up to 5000 entries with passwords of up to 1024 characters",
+      "control": "import size and row caps, field length caps",
+      "boundary": "file contents -> unbounded CPU use in the main process",
+      "result": "analyzeHealth blocks the main process at every unlock and save: 84 ms per password of one repeated character, 31 s for 300, about 7 to 9 minutes for 5000",
+      "evidence": [
+        "evidence/h2.mjs",
+        "evidence/h2.out"
+      ],
+      "fix": "estimate() rates the first 256 characters; analyzeHealth rates the first 64 and caches per entry object",
+      "fix_status": "applied after the snapshot; checked by the project's tests only",
+      "independently_verified": false
+    },
+    {
+      "id": "VK-R01",
+      "fingerprint": "vk:u04:renderer-injection",
+      "state": "rejected",
+      "units": [
+        "U04",
+        "U03"
+      ],
+      "reason": "no HTML-parsing or code-running sinks in renderer/; CSP forbids inline script; icons are sniffed raster data URIs"
+    },
+    {
+      "id": "VK-R02",
+      "fingerprint": "vk:u02:foreign-ipc-sender",
+      "state": "rejected",
+      "units": [
+        "U02"
+      ],
+      "reason": "handle() checks sender window, main frame and app://vault origin; end-to-end check with a foreign window"
+    },
+    {
+      "id": "VK-R03",
+      "fingerprint": "vk:u03:protocol-path-traversal",
+      "state": "rejected",
+      "units": [
+        "U03"
+      ],
+      "reason": "resolveAppPath rejects traversal; unit and end-to-end tests"
+    },
+    {
+      "id": "VK-R04",
+      "fingerprint": "vk:u01:kdf-header-downgrade",
+      "state": "rejected",
+      "units": [
+        "U01"
+      ],
+      "reason": "header is GCM additional data; read-time bounds on N, r, p, salt, iv, tag, size; vault.test.js"
+    },
+    {
+      "id": "VK-R05",
+      "fingerprint": "vk:u08:test-mode-in-packaged-build",
+      "state": "rejected",
+      "units": [
+        "U08"
+      ],
+      "reason": "TEST requires !app.isPackaged; packaged smoke test checks it"
+    },
+    {
+      "id": "VK-R06",
+      "fingerprint": "vk:u02:restore-overwrites-vault",
+      "state": "rejected",
+      "units": [
+        "U02",
+        "U01"
+      ],
+      "reason": "restore:pick and restore:apply refuse when a vault exists"
+    },
+    {
+      "id": "VK-R07",
+      "fingerprint": "vk:u08:ci-injection-token-scope",
+      "state": "rejected",
+      "units": [
+        "U08"
+      ],
+      "reason": "contents: read by default, write scopes only on the release job, SHA-pinned actions, no pull_request_target, tag name passed through env"
+    },
+    {
+      "id": "VK-R08",
+      "fingerprint": "vk:u07:csv-formula-injection",
+      "state": "rejected",
+      "units": [
+        "U07"
+      ],
+      "reason": "there is no CSV export"
+    },
+    {
+      "id": "VK-NV01",
+      "fingerprint": "vk:u06:dns-to-private-address",
+      "state": "needs_validation",
+      "units": [
+        "U06"
+      ],
+      "missing_fact": "the user's DNS setup and whether a LAN device presents a certificate valid for the name",
+      "plan": "see NEEDS-VALIDATION.md"
+    },
+    {
+      "id": "VK-NV02",
+      "fingerprint": "vk:u06:redirect-hop-filter-other-os",
+      "state": "needs_validation",
+      "units": [
+        "U06",
+        "U08"
+      ],
+      "missing_fact": "behavior of Electron's request filter on Windows and macOS",
+      "plan": "see NEEDS-VALIDATION.md"
+    }
+  ]
+}

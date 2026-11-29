@@ -92,8 +92,13 @@ export const LABELS = ['veryWeak', 'weak', 'fair', 'good', 'strong'];
 export const MASTER_MIN_BITS = 56;
 export const MASTER_MIN_LENGTH = 12;
 
+// Only the first 256 characters are rated. The work grows with the square of the length, and main.js rates whatever the window
+// sends it, so without a limit one long string takes seconds to minutes. A longer password is rated by its start alone, which errs
+// toward "weaker"; anything this long that is not repetitive already reaches the 128-bit ceiling within its first 256 characters.
+const MAX_RATED = 256;
+
 export function estimate(pw) {
-  const s = String(pw ?? '');
+  const s = String(pw ?? '').slice(0, MAX_RATED);
   if (!s) return { bits: 0, score: 0 };
   const chars = [...s];
   const n = chars.length;

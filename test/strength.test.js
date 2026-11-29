@@ -22,6 +22,15 @@ test('a dictionary word glued to digits and symbols does not look strong', () =>
 });
 
 test('empty input is zero', () => assert.deepEqual(estimate(''), { bits: 0, score: 0 }));
+test('very long input cannot make the estimate slow (an import, or a window that is not ours, can hand it megabytes)', () => {
+  const started = Date.now();
+  for (const pw of ['a'.repeat(5000), '1'.repeat(5000), 'ab'.repeat(2500), '1!'.repeat(2500)]) estimate(pw);
+  const took = Date.now() - started;
+  assert.ok(took < 2000, `four long passwords took ${took} ms`); // the time grew with the square of the length: seconds for each of these before the limit
+  assert.ok(estimate('a'.repeat(5000)).score <= 1, 'a long run of one character is still weak');
+  assert.ok(estimate(generatePassword({ length: 128 }) + 'x'.repeat(5000)).bits >= 100, 'a strong start is not marked down by what follows');
+});
+
 
 test('the estimate of a generated passphrase tracks its true entropy (never higher, rarely much lower)', () => {
   // A few EFF words are also very common passwords, which the estimator prices lower, so it can come in a little under.
